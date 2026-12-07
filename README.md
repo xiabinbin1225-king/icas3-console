@@ -17,6 +17,10 @@
 
 ![原厂应用网格](docs/images/grid-original.png)
 
+应用界面
+
+![应用界面](docs/images/note.png)
+
 ## 已验证环境
 
 | 项目 | 值 |
