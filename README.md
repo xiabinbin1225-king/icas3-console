@@ -25,7 +25,7 @@
 
 | 项目 | 值 |
 |---|---|
-| 车型/主机 | ID.3001 |
+| 车型/主机 | 一汽大众 ID4c.3001 |
 | HMI 版本 | HCN1.1.153_ICAS_CHN |
 | 车机内核 | Linux 4.14 aarch64 |
 | 车机 JVM | `/lge/hmi/jvm`（Java 8 + `lib/tools.jar`） |
