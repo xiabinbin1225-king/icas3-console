@@ -1,0 +1,23 @@
+# 构建产物
+dist/
+release/
+build/
+*.class
+*.jar
+
+# 本地固件与厂商文件（禁止提交）
+firmware/
+local/
+*.ext4
+*.sparse
+*.img
+
+# 本地配置与日志
+config.local.json
+*.log
+
+# 系统文件
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
