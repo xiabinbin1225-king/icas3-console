@@ -75,6 +75,56 @@ tools/                 编译与打包工具
 docs/                  架构、安装、发布说明
 ```
 
+## 构建与固件输入
+
+agent 需要链接车机自己的 HMI 类，因此构建时必须提供从**你本人固件**中提取的两个 JAR：
+
+| 文件 | 固件内路径 |
+|---|---|
+| `MIBHMI-STD-HCN*-bin.jar` | `<HMI 镜像>/hmi/jar/` |
+| `osgi.jar` | `<HMI 镜像>/hmi/lib/` |
+
+这两个文件受厂商版权保护，**不随仓库分发**；`.gitignore` 已屏蔽 `*.jar`。
+
+```bash
+python3 tools/build_agent.py \
+    --hmi-jar MIBHMI-STD-HCN1.1.153-bin.jar \
+    --osgi-jar osgi.jar \
+    --jdk "$JAVA_HOME"
+python3 tools/build_plugin.py
+```
+
+产物：`dist/agent.jar`、`dist/launcher.jar`、`release/bench-console-<version>.tar.gz`
+（三者都在 `.gitignore` 中，不会进入版本库）。
+
+## CI
+
+`.github/workflows/build.yml` 包含两个 job：
+
+| job | 内容 | 是否需要固件 |
+|---|---|---|
+| `check` | Python 语法、shell 语法（`sh -n`） | 否，任何 PR 都会跑 |
+| `package` | 编译 agent + 打包 tar.gz | 是，**需要仓库 secret `HMI_JAR_B64`**；未配置时自动跳过 |
+
+### 配置 `HMI_JAR_B64`
+
+仓库 → Settings → Secrets and variables → Actions → **New repository secret**，
+名称填 `HMI_JAR_B64`，值是这个 jar 的 base64：
+
+```bash
+# Linux / macOS
+base64 -w0 MIBHMI-STD-HCN1.1.153-bin.jar > hmi.b64
+
+# Windows PowerShell
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("MIBHMI-STD-HCN1.1.153-bin.jar")) |
+  Set-Content -NoNewline hmi.b64
+```
+
+把 `hmi.b64` 的全部内容粘贴为 secret 值。
+
+> ⚠️ secret 不会出现在日志里，但把厂商 JAR 存进 GitHub 依然等于把厂商文件交给第三方托管。
+> 动手前请确认你被允许这么做；否则保持 secret 为空，改用本地构建后手动上传 release 产物。
+
 ## 限制
 
 - 仅支持 evdev 键盘（USB 键盘）；车机无实体键盘时只能点页面上的固定命令按钮。
