@@ -17,15 +17,15 @@
 
 ![原厂应用网格](docs/images/grid-original.png)
 
-应用界面
+控制台页面（QEMU 台架，输入 `ls /lge` 后的真实输出）：
 
-![应用界面](docs/images/note.png)
+![控制台页面](docs/images/console.png)
 
 ## 已验证环境
 
 | 项目 | 值 |
 |---|---|
-| 车型/主机 | 一汽大众 ID4c.3001 |
+| 车型/主机 | ID.3001 |
 | HMI 版本 | HCN1.1.153_ICAS_CHN |
 | 车机内核 | Linux 4.14 aarch64 |
 | 车机 JVM | `/lge/hmi/jvm`（Java 8 + `lib/tools.jar`） |
@@ -124,6 +124,24 @@ base64 -w0 MIBHMI-STD-HCN1.1.153-bin.jar > hmi.b64
 
 > ⚠️ secret 不会出现在日志里，但把厂商 JAR 存进 GitHub 依然等于把厂商文件交给第三方托管。
 > 动手前请确认你被允许这么做；否则保持 secret 为空，改用本地构建后手动上传 release 产物。
+
+## U 盘部署（最简）
+
+不想配网络和 SSH 时，用 U 盘：
+
+```bash
+python3 tools/build_agent.py --hmi-jar <你的 HMI jar> --osgi-jar osgi.jar --jdk "$JAVA_HOME"
+python3 tools/make_usb_kit.py --dist dist --out icas3-usb-min.zip
+```
+
+把 zip 解压到 U 盘根目录（`s.sh`、`u.sh`、`b/` 三样），插到车机后在其控制台执行：
+
+```sh
+sh /tmp/swdlusb/s.sh          # 挂载点已知时
+sh /media/*/s.sh              # 挂载点不确定时
+```
+
+看到 `READY` 即成功。卸载用 `u.sh`。详见 [usb/README.md](usb/README.md)。
 
 ## 限制
 
