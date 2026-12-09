@@ -1,0 +1,61 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Python syntax
+        run: |
+          python3 -m py_compile tools/build_agent.py tools/build_plugin.py plugin/bench-console/build.py
+      - name: Shell syntax
+        run: |
+          sh -n plugin/bench-console/run.sh
+          sh -n plugin/bench-console/cleanup.sh
+          sh -n plugin/bench-console/hmi/load.sh
+
+  package:
+    # The agent links against vendor HMI classes, so packaging needs the JAR.
+    # Store it base64-encoded in the HMI_JAR_B64 secret to build here.
+    if: ${{ github.event_name != 'pull_request' }}
+    needs: check
+    runs-on: ubuntu-latest
+    env:
+      HMI_JAR_B64: ${{ secrets.HMI_JAR_B64 }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build agent and package
+        if: env.HMI_JAR_B64 != ''
+        run: |
+          mkdir -p vendor
+          printf '%s' "$HMI_JAR_B64" | base64 -d > vendor/hmi.jar
+          python3 tools/build_agent.py --hmi-jar vendor/hmi.jar --jdk "$JAVA_HOME" --out dist
+          python3 tools/build_plugin.py --dist dist --out release
+          ls -l release
+      - name: Upload package
+        if: env.HMI_JAR_B64 != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: bench-console-package
+          path: release/*.tar.gz
+          if-no-files-found: error
