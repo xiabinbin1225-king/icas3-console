@@ -110,31 +110,29 @@ python3 tools/build_plugin.py
 
 ## CI
 
-`.github/workflows/build.yml` 包含两个 job：
+`.github/workflows/build.yml` 只做静态检查，**不编译、不打包**：
 
-| job | 内容 | 是否需要固件 |
-|---|---|---|
-| `check` | Python 语法、shell 语法（`sh -n`） | 否，任何 PR 都会跑 |
-| `package` | 编译 agent + 打包 tar.gz | 是，**需要仓库 secret `HMI_JAR_B64`**；未配置时自动跳过 |
+- Python 语法（`py_compile`）
+- shell 语法（`sh -n`）
+- 清单一致性（`manifest.json` 与 `plugin.json` 的 id / version / 支持的固件版本必须一致）
 
-### 配置 `HMI_JAR_B64`
+每次推送和 PR 都会跑，几十秒完成。
 
-仓库 → Settings → Secrets and variables → Actions → **New repository secret**，
-名称填 `HMI_JAR_B64`，值是这个 jar 的 base64：
+### 为什么 CI 不出包
+
+agent 必须在编译期链接车机自己的 HMI 类，因此需要 `MIBHMI-STD-HCN*-bin.jar`（约 52 MB）。
+GitHub 的 secret 上限是 48 KB，装不下；把厂商 JAR 提交进仓库或放进 Release 也不合适。
+
+所以打包始终在本地完成：
 
 ```bash
-# Linux / macOS
-base64 -w0 MIBHMI-STD-HCN1.1.153-bin.jar > hmi.b64
-
-# Windows PowerShell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes("MIBHMI-STD-HCN1.1.153-bin.jar")) |
-  Set-Content -NoNewline hmi.b64
+python3 tools/build_agent.py --hmi-jar <你的 jar> --osgi-jar osgi.jar --jdk "$JAVA_HOME"
+python3 tools/build_plugin.py                     # release/bench-console-<version>.tar.gz
+python3 tools/make_usb_kit.py --dist dist         # icas3-usb-min.zip
 ```
 
-把 `hmi.b64` 的全部内容粘贴为 secret 值。
-
-> ⚠️ secret 不会出现在日志里，但把厂商 JAR 存进 GitHub 依然等于把厂商文件交给第三方托管。
-> 动手前请确认你被允许这么做；否则保持 secret 为空，改用本地构建后手动上传 release 产物。
+产物通过 [Releases](https://github.com/xiabinbin1225-king/icas3-console/releases) 手工上传附件分发，
+仓库里始终只有源码。
 
 ## U 盘部署（最简）
 
