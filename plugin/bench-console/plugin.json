@@ -2,7 +2,7 @@
   "manifestVersion": 2,
   "apiVersion": 2,
   "id": "bench-console",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "type": "bettermeb",
   "author": {
     "name": "Kingman"
