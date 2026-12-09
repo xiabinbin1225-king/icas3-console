@@ -21,6 +21,17 @@
 
 ![控制台页面](docs/images/console.png)
 
+## 下载（免编译）
+
+最新版本见 [Releases](https://github.com/xiabinbin1225-king/icas3-console/releases/latest)：
+
+| 文件 | 用途 |
+|---|---|
+| `icas3-usb-min.zip` | U 盘一键部署包（已含编译好的 agent，插车机执行 `s.sh` 即可） |
+| `bench-console-<version>.tar.gz` | BetterMEB 插件包（Web 控制台「本地安装」上传） |
+
+不想自己编译就用这两个；需要改代码时按下文的「构建」章节自行构建。
+
 ## 已验证环境
 
 | 项目 | 值 |
